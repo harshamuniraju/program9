@@ -1,25 +1,141 @@
-import logo from './logo.svg';
+import React, { useState, useEffect } from 'react';
+import axios from 'axios';
 import './App.css';
 
+// API URL
+const API_URL = "http://localhost:5000/employees";
+
 function App() {
-  return (
-    <div className="App">
-      <header className="App-header">
-        <img src={logo} className="App-logo" alt="logo" />
-        <p>
-          Edit <code>src/App.js</code> and save to reload.
-        </p>
-        <a
-          className="App-link"
-          href="https://reactjs.org"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Learn React
-        </a>
-      </header>
-    </div>
-  );
+    const [employees, setEmployees] = useState([]);
+    const [currentEmployee, setCurrentEmployee] = useState(null);
+
+    // Fetch employees on load
+    useEffect(() => {
+        fetchEmployees();
+    }, []);
+
+    // READ
+    const fetchEmployees = async () => {
+        const response = await axios.get(API_URL);
+        setEmployees(response.data);
+    };
+
+    // CREATE & UPDATE
+    const handleSave = async (employee) => {
+        if (employee.id) {
+            await axios.put(`${API_URL}/${employee.id}`, employee);
+        } else {
+            await axios.post(API_URL, employee);
+        }
+        fetchEmployees();
+        setCurrentEmployee(null);
+    };
+
+    // DELETE
+    const handleDelete = async (id) => {
+        await axios.delete(`${API_URL}/${id}`);
+        fetchEmployees();
+    };
+
+    const handleAdd = () => {
+        setCurrentEmployee({ firstName: "", lastName: "", email: "" });
+    };
+
+    const handleEdit = (employee) => {
+        setCurrentEmployee(employee);
+    };
+
+    if (currentEmployee) {
+        return (
+            <EmployeeForm
+                employee={currentEmployee}
+                onSave={handleSave}
+                onCancel={() => setCurrentEmployee(null)}
+            />
+        );
+    }
+
+    return (
+        <div className="container">
+            <h2>Employees List</h2>
+            <button onClick={handleAdd}>Add Employee</button>
+
+            <table border="1">
+                <thead>
+                    <tr>
+                        <th>First Name</th>
+                        <th>Last Name</th>
+                        <th>Email</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {employees.map(emp => (
+                        <tr key={emp.id}>
+                            <td>{emp.firstName}</td>
+                            <td>{emp.lastName}</td>
+                            <td>{emp.email}</td>
+                            <td>
+                                <button onClick={() => handleEdit(emp)}>Edit</button>
+                                <button onClick={() => handleDelete(emp.id)}>Delete</button>
+                            </td>
+                        </tr>
+                    ))}
+                </tbody>
+            </table>
+        </div>
+    );
 }
+
+// Employee Form Component
+const EmployeeForm = ({ employee, onSave, onCancel }) => {
+    const [formData, setFormData] = useState({ ...employee });
+
+    const handleChange = (e) => {
+        const { name, value } = e.target;
+        setFormData(prev => ({ ...prev, [name]: value }));
+    };
+
+    const handleSubmit = (e) => {
+        e.preventDefault();
+        onSave(formData);
+    };
+
+    return (
+        <form onSubmit={handleSubmit}>
+            <h2>{formData.id ? "Edit Employee" : "Add Employee"}</h2>
+
+            <input
+                type="text"
+                name="firstName"
+                placeholder="First Name"
+                value={formData.firstName}
+                onChange={handleChange}
+                required
+            />
+
+            <input
+                type="text"
+                name="lastName"
+                placeholder="Last Name"
+                value={formData.lastName}
+                onChange={handleChange}
+                required
+            />
+
+            <input
+                type="email"
+                name="email"
+                placeholder="Email"
+                value={formData.email}
+                onChange={handleChange}
+                required
+            />
+
+            <button type="submit">Save</button>
+            <button type="button" onClick={onCancel}>Cancel</button>
+        </form>
+    );
+};
 
 export default App;
